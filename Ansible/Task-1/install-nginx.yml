@@ -1,0 +1,22 @@
+---
+- name: Установка и настройка Nginx с заданной версией
+  hosts: all
+  become: yes
+  vars:
+    nginx_version: "1.24.0"
+
+  tasks:
+    - name: Установка Nginx указанной версии
+      ansible.builtin.package:
+        name: "nginx={{ nginx_version }}*"
+        state: present
+
+    - name: Включение и запуск службы Nginx
+      ansible.builtin.service:
+        name: nginx
+        enabled: yes
+        state: started
+
+    - name: Вывод системного факта — дистрибутив ОС
+      ansible.builtin.debug:
+        msg: "Система: {{ ansible_distribution }} (версия {{ ansible_distribution_version }})"

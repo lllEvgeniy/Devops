@@ -1,0 +1,47 @@
+---
+- name: Установка и настройка PostgreSQL
+  hosts: server1
+  become: true
+  become_method: sudo
+  gather_facts: true
+  
+  vars_files:
+    - secrets.yml
+  
+  vars:
+    postgresql_service_state: started
+    postgresql_service_enabled: true
+  
+  roles:
+    - role: geerlingguy.postgresql
+  
+  tasks:
+    - name: Запуск службы PostgreSQL
+      ansible.builtin.service:
+        name: postgresql
+        state: started
+        enabled: yes
+    - name: Проверка установки PostgreSQL
+      ansible.builtin.command:
+        cmd: "psql --version"
+      register: psql_version
+      changed_when: false
+      failed_when: false
+    
+    - name: Проверка статуса службы PostgreSQL
+      ansible.builtin.systemd:
+        name: postgresql
+      register: postgresql_status
+    
+    - name: Получение статуса службы PostgreSQL
+      ansible.builtin.shell:
+        cmd: pg_lsclusters -h | awk '{print $4}'
+      register: postgresql_active
+      changed_when: false
+      failed_when: false
+    
+    - name: Вывод информации о PostgreSQL
+      ansible.builtin.debug:
+        msg:
+          - "PostgreSQL версия: {{ psql_version.stdout if psql_version.rc == 0 else 'не установлен' }}"
+          - "Статус службы: {{ postgresql_active.stdout if postgresql_active.rc == 0 and postgresql_active.stdout else 'неактивна' }}"

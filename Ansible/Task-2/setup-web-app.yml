@@ -1,0 +1,78 @@
+---
+- name: Подготовка окружения для веб-приложения
+  hosts: all
+  become: yes
+  vars:
+    app_directory: "/var/www/myapp"
+    web_server: "apache2"
+
+  tasks:
+    - name: Проверка дистрибутива ОС
+      ansible.builtin.debug:
+        msg: "Работаем на {{ ansible_distribution }} {{ ansible_distribution_version }}"
+
+    - name: Создание директории для приложения
+      ansible.builtin.file:
+        path: "{{ app_directory }}"
+        state: directory
+        mode: '0755'
+        owner: root
+        group: root
+      notify: directory_created
+
+    - name: Создание поддиректории для логов
+      ansible.builtin.file:
+        path: "{{ app_directory }}/logs"
+        state: directory
+        mode: '0755'
+        owner: root
+        group: root
+
+    - name: Создание поддиректории для конфигурации
+      ansible.builtin.file:
+        path: "{{ app_directory }}/config"
+        state: directory
+        mode: '0755'
+        owner: root
+        group: root
+
+    - name: Установка веб-сервера Apache
+      ansible.builtin.package:
+        name: "{{ 'apache2' if ansible_os_family == 'Debian' else 'httpd' }}"
+        state: present
+        update_cache: yes
+      notify: package_installed
+
+    - name: Включение и запуск службы Apache
+      ansible.builtin.service:
+        name: "{{ 'apache2' if ansible_os_family == 'Debian' else 'httpd' }}"
+        enabled: yes
+        state: started
+      notify: service_started
+
+    - name: Проверка статуса службы
+      ansible.builtin.command:
+        cmd: "systemctl is-active {{ 'apache2' if ansible_os_family == 'Debian' else 'httpd' }}"
+      register: service_status
+      changed_when: false
+      failed_when: false
+
+    - name: Вывод информации о выполненных действиях
+      ansible.builtin.debug:
+        msg:
+          - "Директория приложения создана: {{ app_directory }}"
+          - "Веб-сервер установлен и запущен"
+          - "Статус службы: {{ service_status.stdout }}"
+
+  handlers:
+    - name: directory_created
+      ansible.builtin.debug:
+        msg: "Директория {{ app_directory }} успешно создана"
+
+    - name: package_installed
+      ansible.builtin.debug:
+        msg: "Пакет веб-сервера успешно установлен"
+
+    - name: service_started
+      ansible.builtin.debug:
+        msg: "Служба веб-сервера запущена и включена в автозагрузку"

@@ -1,0 +1,61 @@
+# docker-compose.yml
+version: '3.8'
+services:
+  server1:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ansible-target-1
+    hostname: server1
+    ports:
+      - "2201:22"
+    networks:
+      - ansible-net
+
+  server2:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ansible-target-2
+    hostname: server2
+    ports:
+      - "2202:22"
+    networks:
+      - ansible-net
+  
+  server3:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ansible-target-3
+    hostname: server3
+    ports:
+      - "2203:22"
+    networks:
+      - ansible-net
+
+  server4:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ansible-target-4
+    hostname: server4
+    ports:
+      - "2204:22"
+    networks:
+      - ansible-net
+
+  server5:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: ansible-target-5
+    hostname: server5
+    ports:
+      - "2205:22"
+    networks:
+      - ansible-net
+
+networks:
+  ansible-net:
+    driver: bridge
