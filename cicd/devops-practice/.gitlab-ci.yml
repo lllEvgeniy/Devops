@@ -1,0 +1,86 @@
+include:
+  - template: Security/SAST.gitlab-ci.yml
+
+stages:
+  - build
+  - test
+  - security
+  - deploy
+
+build-job:
+  stage: build
+  image: docker:24.0.5
+  services:
+    - name: docker:24.0.5-dind
+      alias: docker
+      command: ["--tls=false", "--host=tcp://0.0.0.0:2375"]
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_DRIVER: overlay2
+  tags:
+    - shared
+  before_script:
+    - |
+      until docker info >/dev/null 2>&1; do sleep 1; done
+  script:
+    - docker build -t ${CI_PROJECT_NAME}:${CI_COMMIT_SHORT_SHA} -t ${CI_PROJECT_NAME}:latest .
+    - docker save ${CI_PROJECT_NAME}:${CI_COMMIT_SHORT_SHA} -o ${CI_PROJECT_NAME}-${CI_COMMIT_SHORT_SHA}.tar
+  artifacts:
+    paths:
+      - ${CI_PROJECT_NAME}-${CI_COMMIT_SHORT_SHA}.tar
+    expire_in: 1 week
+    name: docker-image-${CI_COMMIT_SHORT_SHA}
+
+test-api:
+  stage: test
+  image: python:3.9
+  tags:
+    - shared
+  before_script:
+    - pip install -r requirements.txt
+  script:
+    - python app.py &
+    - sleep 3
+    - pytest test_api.py
+
+test-logic:
+  stage: test
+  image: python:3.9
+  tags:
+    - shared
+  before_script:
+    - pip install -r requirements.txt
+  script:
+    - pytest test_logic.py
+
+deploy-job:
+  stage: deploy
+  image: docker:24.0.5
+  services:
+    - name: docker:24.0.5-dind
+      alias: docker
+      command: ["--tls=false", "--host=tcp://0.0.0.0:2375"]
+  variables:
+    DOCKER_TLS_CERTDIR: ""
+    DOCKER_HOST: tcp://docker:2375
+    DOCKER_DRIVER: overlay2
+  tags:
+    - shared
+  dependencies:
+    - build-job
+  rules:
+    - if: $CI_COMMIT_BRANCH == "main"
+  before_script:
+    - |
+      until docker info >/dev/null 2>&1; do sleep 1; done
+    - echo "$CI_REGISTRY_PASSWORD" | docker login -u "$CI_REGISTRY_USER" --password-stdin "$CI_REGISTRY"
+    - PROJECT_PATH_LOWER=$(echo "${CI_PROJECT_PATH}" | tr '[:upper:]' '[:lower:]')
+    - IMAGE_TAG="${CI_REGISTRY}/${PROJECT_PATH_LOWER}:${CI_COMMIT_SHORT_SHA}"
+    - IMAGE_TAG_LATEST="${CI_REGISTRY}/${PROJECT_PATH_LOWER}:latest"
+  script:
+    - docker load -i ${CI_PROJECT_NAME}-${CI_COMMIT_SHORT_SHA}.tar
+    - docker tag ${CI_PROJECT_NAME}:${CI_COMMIT_SHORT_SHA} $IMAGE_TAG
+    - docker tag ${CI_PROJECT_NAME}:${CI_COMMIT_SHORT_SHA} $IMAGE_TAG_LATEST
+    - docker push $IMAGE_TAG
+    - docker push $IMAGE_TAG_LATEST
