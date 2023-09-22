@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "partitions": [
+    {"topic": "topic_for_test_1", "partition": 0, "replicas": [2, 3]},
+    {"topic": "topic_for_test_1", "partition": 1, "replicas": [3, 1]},
+    {"topic": "topic_for_test_2", "partition": 0, "replicas": [3, 2]},
+    {"topic": "topic_for_test_2", "partition": 1, "replicas": [1, 3]},
+    {"topic": "topic_for_test_2", "partition": 2, "replicas": [2, 1]}
+  ]
+}
