@@ -1,0 +1,19 @@
+webapp:
+  replicaCount: 1
+  storage:
+    size: "2Gi"
+  enableCache: true
+
+postgresql:
+  auth:
+    postgresPassword: "staging-postgres123"
+  primary:
+    persistence:
+      size: "2Gi"
+
+redis:
+  auth:
+    enabled: false
+  master:
+    persistence:
+      enabled: false

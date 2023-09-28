@@ -1,0 +1,42 @@
+# -*- mode: ruby -*-
+# vi: set ft=ruby :
+
+Vagrant.configure("2") do |config|
+  config.vm.box = "ubuntu/jammy64"
+  config.vm.provision "shell", inline: <<-SHELL
+    swapoff -a
+    sed -i '/ swap / s/^/#/' /etc/fstab
+    apt-get update
+    apt-get install -y python3 python3-pip
+  SHELL
+
+  # Узел 1: control-plane + worker
+  config.vm.define "node1" do |node|
+    node.vm.hostname = "node1"
+    node.vm.network "private_network", ip: "192.168.56.10"
+    node.vm.provider "virtualbox" do |vb|
+      vb.memory = "2048"
+      vb.cpus = 2
+    end
+  end
+
+  # Узел 2: worker
+  config.vm.define "node2" do |node|
+    node.vm.hostname = "node2"
+    node.vm.network "private_network", ip: "192.168.56.11"
+    node.vm.provider "virtualbox" do |vb|
+      vb.memory = "2048"
+      vb.cpus = 2
+    end
+  end
+
+  # Узел 3: worker
+  config.vm.define "node3" do |node|
+    node.vm.hostname = "node3"
+    node.vm.network "private_network", ip: "192.168.56.12"
+    node.vm.provider "virtualbox" do |vb|
+      vb.memory = "2048"
+      vb.cpus = 2
+    end
+  end
+end

@@ -1,0 +1,19 @@
+# db-pod.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: db-client-pod
+spec:
+  containers:
+    - name: client
+      image: busybox
+      command: ["/bin/sh", "-c"]
+      args:
+        - |
+          echo "DB_USER: $DB_USER";
+          echo "DB_PASSWORD is set (length: $(echo -n $DB_PASSWORD | wc -c) characters)";
+          sleep 3600
+      envFrom:
+        - secretRef:
+            name: db-credentials
+  restartPolicy: Never

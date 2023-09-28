@@ -1,0 +1,22 @@
+# environments/production.yaml
+webapp:
+  replicaCount: 3
+  storage:
+    size: "10Gi"
+  enableCache: true
+
+postgresql:
+  auth:
+    postgresPassword: "prod-secure-password-xyz!"
+  primary:
+    persistence:
+      size: "20Gi"
+
+redis:
+  auth:
+    enabled: true
+    password: "prod-redis-pass-789"
+  master:
+    persistence:
+      enabled: true
+      size: "5Gi"

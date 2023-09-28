@@ -1,0 +1,41 @@
+# frontend
+apiVersion: v1
+kind: Pod
+metadata:
+  name: frontend
+  labels:
+    app: frontend
+spec:
+  serviceAccountName: frontend-sa
+  containers:
+  - name: busybox
+    image: busybox
+    command: ["sleep", "3600"]
+---
+# backend
+apiVersion: v1
+kind: Pod
+metadata:
+  name: backend
+  labels:
+    app: backend
+spec:
+  serviceAccountName: backend-sa
+  containers:
+  - name: busybox
+    image: busybox
+    command: ["sleep", "3600"]
+---
+# database
+apiVersion: v1
+kind: Pod
+metadata:
+  name: database
+  labels:
+    app: database
+spec:
+  containers:
+  - name: nginx
+    image: nginx
+    ports:
+    - containerPort: 80

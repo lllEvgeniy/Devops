@@ -1,0 +1,23 @@
+# app-pod-dynamic.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: app-with-dynamic-pvc
+spec:
+  containers:
+    - name: writer
+      image: busybox
+      command: ["/bin/sh", "-c"]
+      args:
+        - |
+          echo "Hello from dynamic PV at $(date)" > /data/hello.txt;
+          cat /data/hello.txt;
+          sleep 3600
+      volumeMounts:
+        - name: vol
+          mountPath: /data
+  volumes:
+    - name: vol
+      persistentVolumeClaim:
+        claimName: dynamic-pvc
+  restartPolicy: Never

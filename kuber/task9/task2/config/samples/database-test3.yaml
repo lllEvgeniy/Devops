@@ -1,0 +1,7 @@
+apiVersion: example.example.com/v1
+kind: Database
+metadata:
+  name: test-db-3
+spec:
+  version: "16"
+  size: "20Gi"

@@ -1,0 +1,14 @@
+# templates/webapp-service.yaml
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "webapp.fullname" . }}-web
+spec:
+  selector:
+    {{- include "webapp.selectorLabels" . | nindent 4 }}
+    app: web
+  ports:
+    - protocol: TCP
+      port: 80
+      targetPort: 80
+  type: ClusterIP

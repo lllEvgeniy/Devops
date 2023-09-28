@@ -1,0 +1,44 @@
+# helmfile.yaml
+environments:
+  staging:
+    values:
+      - environments/staging.yaml
+  production:
+    values:
+      - environments/production.yaml
+---
+releases:
+  - name: webapp
+    chart: ../webapp
+    namespace: default
+    values:
+      - replicaCount: {{ .Values.webapp.replicaCount }}
+        storage:
+          size: {{ .Values.webapp.storage.size | quote }}
+        enableCache: {{ .Values.webapp.enableCache }}
+
+  - name: postgresql
+    chart: oci://registry-1.docker.io/bitnamicharts/postgresql
+    namespace: default
+    values:
+      - auth:
+          postgresPassword: {{ .Values.postgresql.auth.postgresPassword | quote }}
+        primary:
+          persistence:
+            size: {{ .Values.postgresql.primary.persistence.size | quote }}
+
+  - name: redis
+    chart: oci://registry-1.docker.io/bitnamicharts/redis
+    namespace: default
+    values:
+      - auth:
+          enabled: {{ .Values.redis.auth.enabled }}
+          {{- if ne (index .Values.redis.auth "password" | default "") "" }}
+          password: {{ index .Values.redis.auth "password" | quote }}
+          {{- end }}
+        master:
+          persistence:
+            enabled: {{ .Values.redis.master.persistence.enabled }}
+            {{- if ne (index .Values.redis.master.persistence "size" | default "") "" }}
+            size: {{ index .Values.redis.master.persistence "size" | quote }}
+            {{- end }}

@@ -1,0 +1,14 @@
+stages:
+  - deploy
+
+deploy-to-minikube:
+  stage: deploy
+  tags:
+    - helm
+  script:
+    - helm upgrade --install nginx-release ./nginx-app --namespace default --create-namespace
+  only:
+    changes:
+      - nginx-app/values.yaml
+      - nginx-app/templates/**
+      - .gitlab-ci.yml

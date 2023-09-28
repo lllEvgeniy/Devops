@@ -1,0 +1,13 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: data-processed
+spec:
+  template:
+    spec:
+      containers:
+      - name: processor
+        image: busybox:latest
+        command: ["sh", "-c", "echo 'Data processed'"]
+      restartPolicy: Never
+  backoffLimit: 4

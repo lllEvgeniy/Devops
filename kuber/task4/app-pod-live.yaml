@@ -1,0 +1,34 @@
+# app-pod-live.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: live-update-app
+spec:
+  containers:
+    - name: app
+      image: busybox
+      command: ["/bin/sh", "-c"]
+      args:
+        - |
+          while true; do
+            echo "=== $(date) ===";
+            echo "APP_NAME: $(cat /config/APP_NAME)";
+            echo "LOG_LEVEL: $(cat /config/LOG_LEVEL)";
+            echo "API_KEY length: $(wc -c < /secret/API_KEY) chars";
+            sleep 10;
+          done
+      volumeMounts:
+        - name: config-volume
+          mountPath: /config
+          readOnly: true
+        - name: secret-volume
+          mountPath: /secret
+          readOnly: true
+  volumes:
+    - name: config-volume
+      configMap:
+        name: app-config
+    - name: secret-volume
+      secret:
+        secretName: app-secret
+  restartPolicy: Never

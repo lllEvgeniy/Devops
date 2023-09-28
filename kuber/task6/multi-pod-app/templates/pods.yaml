@@ -1,0 +1,19 @@
+{{- range $i := until (int .Values.podCount) }}
+---
+apiVersion: v1
+kind: Pod
+metadata:
+  name: {{ include "multi-pod-app.fullname" $ }}-{{ $i }}
+  labels:
+    {{- include "multi-pod-app.labels" $ | nindent 4 }}
+    app-instance: {{ $i | quote }}
+spec:
+  containers:
+    - name: nginx
+      image: "{{ $.Values.image.repository }}:{{ $.Values.image.tag }}"
+      imagePullPolicy: {{ $.Values.image.pullPolicy }}
+      ports:
+        - containerPort: 80
+          protocol: TCP
+  restartPolicy: Always
+{{- end }}

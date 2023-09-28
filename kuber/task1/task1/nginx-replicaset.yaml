@@ -1,0 +1,28 @@
+# nginx-replicaset.yaml
+apiVersion: apps/v1
+kind: ReplicaSet
+metadata:
+  name: nginx-replicaset
+  labels:
+    app: nginx-rs
+spec:
+  replicas: 5
+  selector:
+    matchLabels:
+      app: nginx-rs
+  template:
+    metadata:
+      labels:
+        app: nginx-rs
+    spec:
+      containers:
+      - name: nginx
+        image: nginx:latest
+        ports:
+        - containerPort: 8080
+        command: ["/bin/sh", "-c"]
+        args:
+          - |
+            echo "daemon off;" >> /etc/nginx/nginx.conf;
+            sed -i 's/listen 80;/listen 8080;/' /etc/nginx/conf.d/default.conf;
+            nginx

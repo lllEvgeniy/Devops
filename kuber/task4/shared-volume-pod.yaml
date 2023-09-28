@@ -1,0 +1,41 @@
+# shared-volume-pod.yaml
+apiVersion: v1
+kind: Pod
+metadata:
+  name: shared-volume-pod
+spec:
+  volumes:
+    - name: shared-data
+      emptyDir: {}
+
+  containers:
+    - name: writer
+      image: busybox
+      command: ["/bin/sh", "-c"]
+      args:
+        - |
+          echo "Hello from writer container!" > /shared/data.txt;
+          echo "Data written to /shared/data.txt";
+          sleep 30
+      volumeMounts:
+        - name: shared-data
+          mountPath: /shared
+
+    - name: reader
+      image: busybox
+      command: ["/bin/sh", "-c"]
+      args:
+        - |
+          sleep 10;
+          if [ -f /shared/data.txt ]; then
+            echo "Reader container read:";
+            cat /shared/data.txt;
+          else
+            echo "File not found!";
+          fi;
+          sleep 60
+      volumeMounts:
+        - name: shared-data
+          mountPath: /shared
+
+  restartPolicy: Never

@@ -1,0 +1,10 @@
+# wordpress-values.yaml
+wordpressPassword: "123"
+
+mariadb:
+  auth:
+    rootPassword: "321"
+    password: "123"
+
+service:
+  type: LoadBalancer
