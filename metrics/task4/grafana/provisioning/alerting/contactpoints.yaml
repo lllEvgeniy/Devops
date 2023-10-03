@@ -1,0 +1,13 @@
+# Контакт-поинты для уведомлений (Задание 5). Только для тестов — не коммитить с реальными токенами.
+apiVersion: 1
+contactPoints:
+  - orgId: 1
+    name: telegram-task5
+    receivers:
+      - uid: telegram-task5-uid
+        type: telegram
+        settings:
+          bottoken: "8514999496:AAGOqr8Yf_vcCzAs3bxwcWCVZrtCnAGrzqU"
+          chatid: "768337082"
+        disableResolveMessage: false
+deleteContactPoints: []

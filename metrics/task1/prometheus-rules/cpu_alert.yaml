@@ -1,0 +1,33 @@
+groups:
+  - name: cpu_alerts
+    rules:
+      - alert: HighCpuUsage
+        expr: 100 * (1 - avg by(instance)(irate(node_cpu_seconds_total{mode="idle"}[5m]))) > 80
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Высокая загрузка CPU ({{ printf \"%.1f\" $value }}%)"
+          description: "Загрузка CPU на {{ $labels.instance }} превысила 80%."
+
+  - name: procs_alerts
+    rules:
+      - alert: HighProcessCount
+        expr: node_procs_running > 500
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Слишком много активных процессов ({{ $value }})"
+          description: "Количество активных процессов на {{ $labels.instance }} превысило 500."
+
+  - name: service_state_alerts
+    rules:
+      - alert: HighMockHttpLoad
+        expr: sum(rate(mock_http_requests_total[1m])) > 200
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Высокая нагрузка на HTTP-сервис ({{ printf \"%.1f\" $value }} req/s)"
+          description: "Суммарное число запросов к mock_http за минуту превысило порог 200 rps."

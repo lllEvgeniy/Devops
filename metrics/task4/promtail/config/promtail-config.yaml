@@ -1,0 +1,92 @@
+# Promtail — сбор логов и отправка в Loki
+# Метки host и service для фильтрации в Grafana
+# Задание 4: labeldrop убирает метки с высокой кардинальностью (__path__ и др.) — ускоряет запросы в Loki
+# Документация: https://grafana.com/docs/loki/latest/send-data/promtail/configuration/
+
+server:
+  http_listen_port: 9080
+  grpc_listen_port: 0
+
+positions:
+  filename: /tmp/positions.yaml
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  # Системный syslog (Debian/Ubuntu: syslog; RHEL: messages). На хостах без syslog данных не будет — смотрите auth.
+  - job_name: syslog
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: syslog
+          host: local
+          service: syslog
+          __path__: /var/log/syslog /var/log/messages
+    pipeline_stages:
+      - multiline:
+          firstline: '^\w{3}\s+\d{1,2}\s+\d{2}:\d{2}:\d{2}'
+          max_wait_time: 3s
+      - labeldrop:
+          - __path__
+
+  # Дополнительно: auth.log
+  - job_name: auth
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: auth
+          host: local
+          service: authlog
+          __path__: /var/log/auth.log
+    pipeline_stages:
+      - labeldrop:
+          - __path__
+
+  # Задание 3: nginx access.log — метка type=access
+  - job_name: nginx-access
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: nginx
+          host: local
+          service: nginx
+          type: access
+          __path__: /var/log/nginx/access.log
+    pipeline_stages:
+      - labeldrop:
+          - __path__
+
+  # Задание 3: nginx error.log — метка type=error
+  - job_name: nginx-error
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: nginx
+          host: local
+          service: nginx
+          type: error
+          __path__: /var/log/nginx/error.log
+    pipeline_stages:
+      - labeldrop:
+          - __path__
+
+  # Задание 5: логи производительности приложения (время запроса, код ответа, duration_ms, size_bytes)
+  # Формат строки: ts=2025-01-28T14:00:00Z code=200 duration_ms=150 size_bytes=1024
+  - job_name: perf
+    static_configs:
+      - targets:
+          - localhost
+        labels:
+          job: perf
+          host: local
+          service: app
+          type: performance
+          __path__: /app-logs/performance.log
+    pipeline_stages:
+      - labeldrop:
+          - __path__

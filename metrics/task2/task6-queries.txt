@@ -1,0 +1,27 @@
+# Задание 6 — доля успешных HTTP‑запросов и ошибок
+# Метрика: prometheus_http_requests_total (Prometheus). Успех = 2xx+3xx, ошибки = 4xx+5xx.
+#
+# Почему /asdasdasd не меняет результат?
+# Prometheus пишет в метрику только запросы к зарегистрированным handlers (/api/..., /metrics, /graph, ...).
+# Запросы к несуществующим путям (/asdasdasd) обрабатываются отдельно и НЕ попадают в метрику.
+# Поэтому доля остаётся 100%. Чтобы увидеть 4xx/5xx — используй mock-сервер (см. start-mock-http.sh).
+
+# 1. Процент успешных запросов за последние 10 минут (одно значение)
+100 * sum(increase(prometheus_http_requests_total{code=~"2..|3.."}[10m])) / sum(increase(prometheus_http_requests_total[10m]))
+
+# 2. График: изменение доли успешных запросов во времени (диапазон 10m, вкладка Graph)
+100 * sum(rate(prometheus_http_requests_total{code=~"2..|3.."}[1m])) / sum(rate(prometheus_http_requests_total[1m]))
+
+# 3. Доля запросов с ошибками за последние 10 минут
+100 * sum(increase(prometheus_http_requests_total{code=~"4..|5.."}[10m])) / sum(increase(prometheus_http_requests_total[10m]))
+
+# 4. График: изменение доли ошибок во времени (диапазон 10m, вкладка Graph)
+100 * sum(rate(prometheus_http_requests_total{code=~"4..|5.."}[1m])) / sum(rate(prometheus_http_requests_total[1m]))
+
+# --- С mock_http (запусти start-mock-http.sh, затем curl /ok и /err) ---
+# % успешных за 10m (or vector(0) при отсутствии трафика):
+# (100 * sum(increase(mock_http_requests_total{code=~"2..|3.."}[10m])) / sum(increase(mock_http_requests_total[10m]))) or vector(0)
+# % ошибок за 10m (or vector(0) — чтобы не было NaN при отсутствии трафика):
+# (100 * sum(increase(mock_http_requests_total{code=~"4..|5.."}[10m])) / sum(increase(mock_http_requests_total[10m]))) or vector(0)
+# График доли успешных (1m, диапазон 10m). or vector(0) убирает NaN в окнах без трафика:
+# (100 * sum(rate(mock_http_requests_total{code=~"2..|3.."}[1m])) / sum(rate(mock_http_requests_total[1m]))) or vector(0)

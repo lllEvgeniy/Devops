@@ -1,0 +1,158 @@
+# Задание 2: Запросы LogQL
+# Выполнять в Grafana → Explore → Loki. Диапазон времени — по необходимости (например, Last 15 minutes).
+
+# ========== 1. Фильтрация логов ==========
+
+# Строки, содержащие слово "error":
+{host="local"} |= "error"
+
+# Те же логи, но исключить строки с текстом "debug":
+{host="local"} |= "error" != "debug"
+
+# Альтернатива (регулярное выражение): строки с "error", без "debug"
+{host="local"} |~ "error" !~ "debug"
+
+
+# ========== 2. Регулярные выражения (HTTP-коды) ==========
+
+# Логи с HTTP-кодами ошибок 500–599 (число 5xx в строке):
+{host="local"} |~ "5[0-9]{2}"
+
+# Логи с HTTP-кодами успеха 200–299:
+{host="local"} |~ "2[0-9]{2}"
+
+# Если в логах код идёт после пробела (например " 200 " или " 500 "):
+{host="local"} |~ "[[:space:]]5[0-9]{2}([[:space:]]|$)"
+
+{host="local"} |~ "[[:space:]]2[0-9]{2}([[:space:]]|$)"
+
+
+# ========== 3. Временной ряд — количество ошибок за последние 10 минут (rate) ==========
+
+# Частота появления строк с "error" (линий в секунду), окно 10 минут:
+rate({host="local"} |= "error" [10m])
+
+# В Explore переключить визуализацию на "Time series" (график).
+# Диапазон времени задать не меньше 10 минут (например, Last 15 minutes).
+
+# Вариант: суммарное количество за скользящее окно 1 минута (тоже даёт временной ряд):
+sum(rate({host="local"} |= "error" [10m]))
+
+
+# ========== 4. Сложный запрос — скорость появления "timeout" по приложениям (метка) ==========
+
+# Скорость (rate) строк с "timeout" по метке service (все значения service):
+sum by (service) (rate({host="local"} |= "timeout" [5m]))
+
+# То же по метке job:
+sum by (job) (rate({host="local"} |= "timeout" [5m]))
+
+# Только для приложений с определённой меткой (например service="authlog"):
+rate({service="authlog"} |= "timeout" [5m])
+
+# Комбинация: rate "timeout" только для сервисов с меткой, с разбивкой по service:
+sum by (service) (rate({host="local", job=~"auth|syslog"} |= "timeout" [5m]))
+
+
+# ========== Задание 3: Сбор логов из нескольких источников (nginx) ==========
+# Источники: type="access" (access.log), type="error" (error.log).
+# Нужен nginx и каталог /var/log/nginx/ на хосте; Promtail перезапустить после добавления job.
+
+# --- Проверка: есть ли вообще логи nginx в Loki ---
+# type="access" есть только если Promtail читает /var/log/nginx/access.log на хосте.
+# Если nginx не установлен — на хосте создать файлы и пару строк (см. README или ниже).
+# 1) На хосте: ls -la /var/log/nginx/ (access.log, error.log)
+# 2) Перезапуск Promtail: docker compose -f task4/docker-compose.yaml up -d --force-recreate promtail
+# 3) Подождать 1–2 мин, диапазон времени Last 15 minutes
+{type="access"}
+{service="nginx"}
+
+# Тестовые данные без nginx (выполнить на хосте):
+#   sudo mkdir -p /var/log/nginx
+#   echo '127.0.0.1 - - [28/Jan/2025:12:00:00 +0300] "GET / HTTP/1.1" 200 612' | sudo tee -a /var/log/nginx/access.log
+#   echo '127.0.0.1 - - [28/Jan/2025:12:01:00 +0300] "GET /api HTTP/1.1" 500 100' | sudo tee -a /var/log/nginx/access.log
+#   sudo chmod 644 /var/log/nginx/access.log
+#   docker compose -f task4/docker-compose.yaml up -d --force-recreate promtail
+
+# --- 3.1 Количество запросов с HTTP 200 в access.log ---
+
+# Суммарное количество за период (1 час). Explore: Range query, Last 1 hour.
+count_over_time({type="access"} |~ " 200 " [1h])
+
+# Универсальнее — любое вхождение "200" в строке (подходит под разные форматы лога):
+count_over_time({type="access"} |= "200" [1h])
+
+# Временной ряд: количество ответов 200 за каждые 5 минут:
+count_over_time({type="access"} |= "200" [5m])
+
+# Если в логах код строго в кавычках ("200"):
+# count_over_time({type="access"} |~ "\"200\"" [1h])
+
+# --- 3.2 Временной ряд: процент ошибок 5xx в error.log ---
+
+# Частота строк с 5xx (линий/сек):
+rate({type="error"} |~ "5[0-9]{2}" [5m])
+
+# Частота всех строк в error.log:
+rate({type="error"} [5m])
+
+# Процент ошибок 5xx от всех записей в error.log (временной ряд):
+# Вариант 1 — один запрос (Loki 2.0+):
+(sum(rate({type="error"} |~ "5[0-9]{2}" [5m])) / sum(rate({type="error"} [5m]))) * 100
+
+# Вариант 2 — в дашборде Grafana: два запроса, затем Binary operation.
+# Запрос A: sum(rate({type="error"} |~ "5[0-9]{2}" [5m]))
+# Запрос B: sum(rate({type="error"} [5m]))
+# В панели: Override → Binary operation: A / B, затем Add override → Fields: Unit → percent (0–100).
+
+# Визуализация: Time series. Диапазон, например, Last 1 hour.
+
+
+# ========== Задание 4: Оптимизация меток и тестирование запросов ==========
+# В Promtail добавлен labeldrop для __path__ — в Loki не индексируется путь к файлу (меньше потоков, быстрее запросы).
+
+# --- Тестирование скорости запросов до/после оптимизации ---
+# 1) До оптимизации: временно убрать в конфиге Promtail pipeline_stages с labeldrop, перезапустить Promtail, подождать 1–2 мин.
+# 2) В Explore выполнить запрос (Range, Last 1 hour), засечь время внизу панели (Query time / Duration).
+# 3) После оптимизации: вернуть labeldrop, перезапустить Promtail, подождать; выполнить тот же запрос, сравнить время.
+
+# Запросы для замера (одинаковые до и после):
+{host="local"}
+{type="access"} |= "200"
+count_over_time({type="access"} |= "200" [1h])
+rate({host="local"} [5m])
+
+# В Grafana время выполнения запроса отображается под результатом (например "Query time: 45ms").
+# После оптимизации меток время обычно меньше за счёт меньшего числа потоков в индексе Loki.
+
+
+# ========== Задание 5: Анализ производительности приложения (логи perf) ==========
+# Формат лога: ts=2025-01-28T14:00:00Z code=200 duration_ms=150 size_bytes=1024
+# Метка: job="perf". Файл в контейнере: /app-logs/performance.log (на хосте: task4/logs/performance.log).
+
+# --- 5.1 Среднее время обработки запросов за последние 10 минут ---
+# В LogQL строка regexp — в двойных кавычках, \d экранировать как \\d
+avg_over_time({job="perf"} | regexp "duration_ms=(?P<duration_ms>\\d+)" | unwrap duration_ms [10m])
+
+# Временной ряд среднего за скользящее окно 5 мин (для графика):
+avg_over_time({job="perf"} | regexp "duration_ms=(?P<duration_ms>\\d+)" | unwrap duration_ms [5m])
+
+# --- 5.2 Количество запросов с временем обработки > 500 мс за последние 5 минут ---
+# (через regex: duration_ms от 501 до 999 или 1000+)
+count_over_time({job="perf"} |~ `duration_ms=(5[0-9]{2}|[6-9][0-9]{2}|[1-9][0-9]{3,})\b` [5m])
+
+# Альтернатива: все строки с duration_ms >= 500 (501–999 и 1000+):
+count_over_time({job="perf"} |~ `duration_ms=(50[1-9]|5[1-9][0-9]|[6-9][0-9]{2}|[1-9][0-9]{3,})` [5m])
+
+# --- 5.3 Ошибки 4xx и 5xx (для панели) ---
+count_over_time({job="perf"} |~ `code=[45][0-9]{2}` [5m])
+
+# --- Гистограмма: распределение по бакетам (0–100, 100–500, 500–1000, 1000+ мс) ---
+# 0–100 ms:
+count_over_time({job="perf"} |~ `duration_ms=(\d{1,2}|100)\b` [5m])
+# 100–500 ms:
+count_over_time({job="perf"} |~ `duration_ms=(1[0-9]{2}|2[0-9]{2}|3[0-9]{2}|4[0-9]{2}|500)\b` [5m])
+# 500–1000 ms:
+count_over_time({job="perf"} |~ `duration_ms=(5[0-9]{2}|[6-9][0-9]{2})\b` [5m])
+# 1000+ ms:
+count_over_time({job="perf"} |~ `duration_ms=[1-9][0-9]{3,}` [5m])
