@@ -1,0 +1,89 @@
+# GitLab CI: Terraform — Yandex Cloud (2 ВМ)
+# Секреты и переменные задаются в Settings → CI/CD → Variables (mask/protect чувствительные).
+# Раннер: тег shared.
+
+stages:
+  - validate
+  - plan
+  - apply
+  - destroy
+
+variables:
+  TF_INPUT: "false"
+  # CI/CD Variables: TF_VAR_yc_token, TF_VAR_yc_cloud_id, TF_VAR_yc_folder_id, TF_VAR_subnet_id,
+  # TF_VAR_public_ssh_key, BACKEND_BUCKET, BACKEND_KEY, AWS_ACCESS_KEY_ID, AWS_SECRET_ACCESS_KEY
+
+default:
+  tags:
+    - shared
+
+.terraform_init: &terraform_init
+  before_script:
+    - terraform version
+    - terraform init -reconfigure -backend-config="bucket=${BACKEND_BUCKET}" -backend-config="key=${BACKEND_KEY}"
+    - terraform validate
+
+validate:
+  stage: validate
+  image:
+    name: hashicorp/terraform:1.6
+    entrypoint: [""]
+  <<: *terraform_init
+  script:
+    - echo "Terraform validate completed in before_script"
+
+plan:
+  stage: plan
+  image:
+    name: hashicorp/terraform:1.6
+    entrypoint: [""]
+  <<: *terraform_init
+  script:
+    - terraform plan -out=plan.tfplan -no-color
+  artifacts:
+    paths:
+      - plan.tfplan
+    expire_in: 1 week
+
+apply:
+  stage: apply
+  image:
+    name: hashicorp/terraform:1.6
+    entrypoint: [""]
+  when: manual
+  needs: ["plan"]
+  <<: *terraform_init
+  script:
+    - terraform apply -auto-approve -no-color plan.tfplan
+  artifacts:
+    paths:
+      - plan.tfplan
+    expire_in: 1 week
+
+# Второй apply — для демонстрации блокировки state (п.5).
+# Запустите вручную apply и apply-parallel одновременно: один получит lock, второй — ошибку.
+apply-parallel:
+  stage: apply
+  image:
+    name: hashicorp/terraform:1.6
+    entrypoint: [""]
+  when: manual
+  needs: ["plan"]
+  <<: *terraform_init
+  script:
+    - terraform apply -auto-approve -no-color plan.tfplan
+  artifacts:
+    paths:
+      - plan.tfplan
+    expire_in: 1 week
+
+destroy:
+  stage: destroy
+  image:
+    name: hashicorp/terraform:1.6
+    entrypoint: [""]
+  when: manual
+  <<: *terraform_init
+  script:
+    - terraform destroy -auto-approve -no-color
+  allow_failure: true
