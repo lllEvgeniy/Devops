@@ -1,39 +1,40 @@
-# Added for GitHub migration — do not commit secrets
+# Secrets
 .env
 .env.*
 !.env.example
 *.pem
 id_rsa
-*.tfstate
-*.tfstate.*
-crash.log
+.key
+*.key
+authorized_key.json
+123.sh
+env.telegram
 
-# Added for GitHub migration — do not commit secrets
-.env
-.env.*
-!.env.example
-*.pem
-id_rsa
+# Terraform
+.terraform/
+.terraform.lock.hcl
 *.tfstate
 *.tfstate.*
-crash.log
+*.tfvars
+terraform/builds/
 
-# Added for GitHub migration — do not commit secrets
-.env
-.env.*
-!.env.example
-*.pem
-id_rsa
-*.tfstate
-*.tfstate.*
-crash.log
+# Monitoring binaries and archives (download locally, do not commit)
+*.tar.gz
+*.zip
+*.tgz
+metrics/**/grafana-v11.0.0/
+metrics/**/prometheus-*/
+metrics/**/alertmanager-*/
+metrics/**/blackbox_exporter-*/
+metrics/**/node_exporter-*/
+metrics/**/loki-linux-amd64.zip
+metrics/**/grafana-latest.tar.gz
+loki-data/
 
-# Added for GitHub migration — do not commit secrets
-.env
-.env.*
-!.env.example
-*.pem
-id_rsa
-*.tfstate
-*.tfstate.*
+# K8s / homework binaries
+kuber/**/main
+kuber/**/.venv/
+kuber/**/database-controller/database-controller
+
+# CI crash logs
 crash.log
